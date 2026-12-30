@@ -1,19 +1,26 @@
+// backend/config/db.js
 
 const mongoose = require("mongoose");
 
+let connectionPromise = null;
+
 const connectDB = async () => {
-    try {
-        if (mongoose.connection.readyState === 1) {
-            return;
-        }
-
-        await mongoose.connect(process.env.MONGO_URI);
-
-        console.log("MongoDB Atlas Connected Successfully");
-    } catch (error) {
-        console.error("MongoDB Connection Failed:", error.message);
-        throw error;
+    if (mongoose.connection.readyState === 1) {
+        return;
     }
+
+    if (!connectionPromise) {
+        connectionPromise = mongoose.connect(process.env.MONGO_URI)
+            .then(() => {
+                console.log("MongoDB Atlas Connected Successfully");
+            })
+            .catch((error) => {
+                connectionPromise = null;
+                throw error;
+            });
+    }
+
+    await connectionPromise;
 };
 
 module.exports = connectDB;
